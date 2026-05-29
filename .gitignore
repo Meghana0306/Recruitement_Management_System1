@@ -1,10 +1,31 @@
-.codex-logs/
-.npm-cache/
+
+# Dependencies
+**/node_modules/
+
+# Environment files
+**/.env
+
+# Build output
+**/dist/
+
+# VS Code
 .vscode/
 
+# Logs
 *.log
 *.err.log
 
-**/node_modules/
-**/.env
-**/dist/
+# Cache
+.npm-cache/
+.codex-logs/
+
+Backend/node_modules/
+Frontend/node_modules/
+
+Backend/.env
+Frontend/.env
+
+.vscode/
+.npm-cache/
+.codex-logs/
+
