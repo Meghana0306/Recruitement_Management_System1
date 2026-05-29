@@ -1,0 +1,10 @@
+.codex-logs/
+.npm-cache/
+.vscode/
+
+*.log
+*.err.log
+
+**/node_modules/
+**/.env
+**/dist/
