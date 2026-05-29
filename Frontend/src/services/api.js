@@ -1,7 +1,16 @@
 import axios from "axios";
 
+const normalizedOrigin = import.meta.env.VITE_API_ORIGIN || "";
+const apiBaseUrl = normalizedOrigin ? `${normalizedOrigin}/api` : "/api";
+
+export const getAssetUrl = (path = "") => {
+  if (!path) return "";
+  if (path.startsWith("http")) return path;
+  return normalizedOrigin ? `${normalizedOrigin}${path}` : path;
+};
+
 const API = axios.create({
-  baseURL: "http://localhost:5000/api"
+  baseURL: apiBaseUrl,
 });
 
 // attach token automatically

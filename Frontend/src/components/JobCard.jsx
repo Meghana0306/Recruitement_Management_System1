@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import ApplyJobModal from "./ApplyJobModal";
 
-const JobCard = ({ job }) => {
+const JobCard = ({ job, isSaved, onToggleSave, canSave = true }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [showModal, setShowModal] = useState(false);
@@ -33,12 +33,22 @@ const JobCard = ({ job }) => {
       <p className="text-gray-500">{job.location}</p>
       <p className="text-sm text-gray-500 mt-1">{job.type}</p>
 
-      <button
-        onClick={handleApply}
-        className="mt-4 bg-blue-600 text-white px-4 py-2 rounded"
-      >
-        Apply
-      </button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          onClick={handleApply}
+          className="bg-blue-600 text-white px-4 py-2 rounded"
+        >
+          Apply
+        </button>
+        {onToggleSave && canSave && (
+          <button
+            onClick={() => onToggleSave(job)}
+            className="border px-4 py-2 rounded"
+          >
+            {isSaved ? "Saved" : "Save Job"}
+          </button>
+        )}
+      </div>
 
     </div>
     {showModal && (

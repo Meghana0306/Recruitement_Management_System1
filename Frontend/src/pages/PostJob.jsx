@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
 
@@ -15,6 +15,16 @@ const PostJob = () => {
     skillsRequired: "",
     description: "",
   });
+  const [showPreview, setShowPreview] = useState(false);
+
+  useEffect(() => {
+    try {
+      const draft = JSON.parse(localStorage.getItem("jobDraft") || "null");
+      if (draft) setJob(draft);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const handleChange = (e) => {
     setJob({ ...job, [e.target.name]: e.target.value });
@@ -27,12 +37,18 @@ const PostJob = () => {
     try {
       await API.post("/jobs", job);
       alert("Job posted successfully!");
+      localStorage.removeItem("jobDraft");
       navigate("/recruiter");
     } catch (err) {
       alert(err.response?.data?.message || "Failed to post job");
     } finally {
       setLoading(false);
     }
+  };
+
+  const saveDraft = () => {
+    localStorage.setItem("jobDraft", JSON.stringify(job));
+    alert("Draft saved");
   };
 
   return (
@@ -125,6 +141,36 @@ const PostJob = () => {
         >
           {loading ? "Posting..." : "Post Job"}
         </button>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={saveDraft}
+            className="border px-4 py-2 rounded"
+          >
+            Save Draft
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPreview((prev) => !prev)}
+            className="border px-4 py-2 rounded"
+          >
+            {showPreview ? "Hide Preview" : "Show Preview"}
+          </button>
+        </div>
+
+        {showPreview && (
+          <div className="mt-6 bg-gray-50 border rounded p-4 text-sm space-y-1">
+            <div className="font-semibold">{job.title || "Job Title"}</div>
+            <div>{job.companyName || "Company"}</div>
+            <div>{job.location || "Location"} | {job.type || "Type"}</div>
+            <div>Salary: {job.salary || "-"}</div>
+            <div>Experience: {job.experienceLevel || "-"}</div>
+            <div>Skills: {job.skillsRequired || "-"}</div>
+            <div className="mt-2">Description:</div>
+            <div>{job.description || "-"}</div>
+          </div>
+        )}
       </form>
     </div>
   );

@@ -11,16 +11,31 @@ const RecruiterDashboard = () => {
     interviewsScheduled: 0,
   });
   const [jobs, setJobs] = useState([]);
+  const [upcomingInterviews, setUpcomingInterviews] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
     try {
-      const [statsRes, jobsRes] = await Promise.all([
+      const [statsRes, jobsRes, appsRes] = await Promise.all([
         API.get("/jobs/recruiter/dashboard/stats"),
         API.get("/jobs/recruiter/my-jobs"),
+        API.get("/applications/recruiter/all"),
       ]);
       setStats(statsRes.data?.stats || {});
       setJobs(jobsRes.data?.jobs || []);
+      const upcoming = (appsRes.data?.applications || [])
+        .filter((app) => app.interview?.date)
+        .map((app) => ({
+          id: app._id,
+          jobTitle: app.job?.title || "Job",
+          candidate: app.applicantName || app.candidate?.name || "Candidate",
+          date: app.interview?.date,
+          time: app.interview?.time || "",
+          mode: app.interview?.mode || "",
+        }))
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(0, 5);
+      setUpcomingInterviews(upcoming);
     } catch (_err) {
       // simple fallback
     } finally {
@@ -100,6 +115,24 @@ const RecruiterDashboard = () => {
           {!loading && jobs.length === 0 && (
             <div className="bg-white p-5 rounded shadow">No jobs posted yet.</div>
           )}
+        </div>
+      </div>
+
+      <div>
+        <h2 className="text-2xl font-bold mb-4">Upcoming Interviews</h2>
+        {upcomingInterviews.length === 0 && (
+          <div className="bg-white p-5 rounded shadow">No interviews scheduled.</div>
+        )}
+        <div className="grid md:grid-cols-2 gap-4">
+          {upcomingInterviews.map((item) => (
+            <div key={item.id} className="bg-white p-5 rounded shadow">
+              <div className="font-semibold">{item.jobTitle}</div>
+              <div className="text-sm text-gray-600">{item.candidate}</div>
+              <div className="text-sm text-gray-600">
+                {item.date} {item.time && `| ${item.time}`} {item.mode && `| ${item.mode}`}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import API from "../services/api";
+import API, { getAssetUrl } from "../services/api";
 
 const statusOptions = [
   "Applied",
@@ -40,9 +40,23 @@ const RecruiterApplicantsPanel = () => {
   };
 
   const scheduleInterview = async (id) => {
+    const app = applications.find((a) => a._id === id);
+    const payload = {
+      date: interviewForm[id]?.date ?? app?.interview?.date ?? "",
+      time: interviewForm[id]?.time ?? app?.interview?.time ?? "",
+      mode: interviewForm[id]?.mode ?? app?.interview?.mode ?? "",
+      meetingLink: interviewForm[id]?.meetingLink ?? app?.interview?.meetingLink ?? "",
+      notes: interviewForm[id]?.notes ?? app?.interview?.notes ?? "",
+    };
+
+    if (!payload.date || !payload.time || !payload.mode) {
+      alert("Please set date, time, and mode before scheduling.");
+      return;
+    }
+
     try {
-      await API.patch(`/applications/${id}/interview`, interviewForm[id] || {});
-      alert("Interview scheduled");
+      await API.patch(`/applications/${id}/interview`, payload);
+      alert("Interview scheduled. The candidate can see it on their dashboard.");
       loadApplications();
     } catch (err) {
       alert(err.response?.data?.message || "Interview scheduling failed");
@@ -80,7 +94,7 @@ const RecruiterApplicantsPanel = () => {
               </div>
               {app.resumeFile && (
                 <a
-                  href={`http://localhost:5000${app.resumeFile}`}
+                  href={getAssetUrl(app.resumeFile)}
                   target="_blank"
                   rel="noreferrer"
                   className="text-blue-600 text-sm"
@@ -106,22 +120,25 @@ const RecruiterApplicantsPanel = () => {
           <div className="grid md:grid-cols-5 gap-2">
             <input
               type="date"
+              required
               className="border p-2 rounded"
               value={interviewForm[app._id]?.date || app.interview?.date || ""}
               onChange={(e) => setInterviewValue(app._id, "date", e.target.value)}
             />
             <input
               type="time"
+              required
               className="border p-2 rounded"
               value={interviewForm[app._id]?.time || app.interview?.time || ""}
               onChange={(e) => setInterviewValue(app._id, "time", e.target.value)}
             />
             <select
+              required
               className="border p-2 rounded"
               value={interviewForm[app._id]?.mode || app.interview?.mode || ""}
               onChange={(e) => setInterviewValue(app._id, "mode", e.target.value)}
             >
-              <option value="">Mode</option>
+              <option value="">Select mode</option>
               <option value="online">Online</option>
               <option value="offline">Offline</option>
             </select>

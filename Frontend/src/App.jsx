@@ -44,7 +44,7 @@ function App() {
         <Route
           path="/post-job"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["recruiter", "admin"]}>
               <PostJob />
             </ProtectedRoute>
           }
@@ -54,7 +54,7 @@ function App() {
         <Route
           path="/candidate"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["candidate", "admin"]}>
               <CandidateDashboard />
             </ProtectedRoute>
           }
@@ -64,7 +64,7 @@ function App() {
         <Route
           path="/recruiter"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["recruiter", "admin"]}>
               <RecruiterDashboard />
             </ProtectedRoute>
           }
@@ -74,7 +74,7 @@ function App() {
         <Route
           path="/admin"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRoles={["admin"]}>
               <AdminDashboard />
             </ProtectedRoute>
           }

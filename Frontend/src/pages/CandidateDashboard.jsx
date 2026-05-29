@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import API from "../services/api";
+import { useNavigate } from "react-router-dom";
+import API, { getAssetUrl } from "../services/api";
 
 const CandidateDashboard = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState({
     appliedJobs: 0,
     underReview: 0,
@@ -21,17 +23,47 @@ const CandidateDashboard = () => {
     profilePhoto: "",
     resumeFile: "",
   });
+  const [savedJobs, setSavedJobs] = useState([]);
+
+  const hasInterviewDetails = (app) =>
+    Boolean(
+      app.interview?.date ||
+        app.interview?.time ||
+        app.interview?.mode ||
+        app.interview?.meetingLink ||
+        app.interview?.notes
+    );
+
+  const formatMode = (mode) => {
+    if (!mode) return "-";
+    return mode.charAt(0).toUpperCase() + mode.slice(1);
+  };
+
+  const meetingHref = (link) => {
+    if (!link) return "";
+    return link.startsWith("http") ? link : `https://${link}`;
+  };
+
+  const scheduledInterviews = applications
+    .filter((app) => app.status === "Interview Scheduled" || hasInterviewDetails(app))
+    .sort((a, b) => {
+      const aKey = `${a.interview?.date || ""}T${a.interview?.time || ""}`;
+      const bKey = `${b.interview?.date || ""}T${b.interview?.time || ""}`;
+      return aKey.localeCompare(bKey);
+    });
 
   const loadData = async () => {
     try {
-      const [statsRes, appsRes, profileRes] = await Promise.all([
+      const [statsRes, appsRes, profileRes, savedRes] = await Promise.all([
         API.get("/applications/candidate/stats"),
         API.get("/applications/me"),
         API.get("/users/me"),
+        API.get("/users/me/saved-jobs"),
       ]);
 
       setStats(statsRes.data?.stats || {});
       setApplications(appsRes.data?.applications || []);
+      setSavedJobs(savedRes.data?.jobs || []);
 
       const cp = profileRes.data?.user?.candidateProfile || {};
       setProfile((prev) => ({
@@ -131,6 +163,56 @@ const CandidateDashboard = () => {
         <div className="bg-white p-6 shadow rounded">Interviews: {loading ? "..." : stats.interviews || 0}</div>
       </div>
 
+      <div>
+        <h2 className="text-2xl font-bold mb-4">Scheduled Interviews</h2>
+        {loading && <div className="bg-white p-6 rounded shadow">Loading interviews...</div>}
+        {!loading && scheduledInterviews.length === 0 && (
+          <div className="bg-white p-6 rounded shadow text-gray-600">
+            No interviews scheduled yet. When a recruiter schedules one, it will appear here.
+          </div>
+        )}
+        <div className="grid md:grid-cols-2 gap-4">
+          {scheduledInterviews.map((app) => (
+            <div key={app._id} className="bg-white p-6 rounded-xl shadow border-l-4 border-blue-600">
+              <div className="font-semibold text-lg">{app.job?.title || "Job"}</div>
+              <div className="text-sm text-gray-600 mb-3">
+                {app.job?.companyName} · {app.job?.location}
+              </div>
+              <span className="inline-block text-xs font-medium bg-blue-100 text-blue-800 px-2 py-1 rounded mb-3">
+                {app.status}
+              </span>
+              {hasInterviewDetails(app) ? (
+                <div className="text-sm space-y-1 bg-blue-50 p-4 rounded">
+                  <div><span className="font-medium">Date:</span> {app.interview?.date || "-"}</div>
+                  <div><span className="font-medium">Time:</span> {app.interview?.time || "-"}</div>
+                  <div><span className="font-medium">Mode:</span> {formatMode(app.interview?.mode)}</div>
+                  {app.interview?.meetingLink && (
+                    <div>
+                      <span className="font-medium">Meeting link:</span>{" "}
+                      <a
+                        href={meetingHref(app.interview.meetingLink)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 underline"
+                      >
+                        Join interview
+                      </a>
+                    </div>
+                  )}
+                  {app.interview?.notes && (
+                    <div><span className="font-medium">Notes:</span> {app.interview.notes}</div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-600">
+                  Interview is scheduled. The recruiter will share date and time soon.
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="bg-white p-6 rounded shadow">
         <h2 className="text-2xl font-bold mb-4">Profile Management</h2>
 
@@ -195,7 +277,7 @@ const CandidateDashboard = () => {
 
             {profile.resumeFile && (
               <a
-                href={`http://localhost:5000${profile.resumeFile}`}
+                href={getAssetUrl(profile.resumeFile)}
                 target="_blank"
                 rel="noreferrer"
                 className="text-blue-600"
@@ -206,7 +288,7 @@ const CandidateDashboard = () => {
 
             {profile.profilePhoto && (
               <img
-                src={`http://localhost:5000${profile.profilePhoto}`}
+                src={getAssetUrl(profile.profilePhoto)}
                 alt="Profile"
                 className="w-12 h-12 rounded-full object-cover border"
               />
@@ -229,30 +311,86 @@ const CandidateDashboard = () => {
               <div className="text-sm text-gray-600">
                 {app.job?.companyName} ({app.job?.location})
               </div>
-              <div className="text-sm mt-2">Status: {app.status}</div>
+              <div className="text-sm mt-2">
+                Status:{" "}
+                <span
+                  className={
+                    app.status === "Interview Scheduled"
+                      ? "font-medium text-blue-700"
+                      : ""
+                  }
+                >
+                  {app.status}
+                </span>
+              </div>
 
-              {app.interview?.date && (
-                <div className="mt-3 text-sm bg-blue-50 p-3 rounded space-y-1">
-                  <div className="font-medium">Interview Schedule</div>
-                  <div>Date: {app.interview.date}</div>
-                  <div>Time: {app.interview.time}</div>
-                  <div>Mode: {app.interview.mode || "-"}</div>
-                  {app.interview.meetingLink && (
-                    <div>
-                      Link:{" "}
-                      <a
-                        className="text-blue-600"
-                        href={app.interview.meetingLink}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Join Interview
-                      </a>
+              {(app.status === "Interview Scheduled" || hasInterviewDetails(app)) && (
+                <div className="mt-3 text-sm bg-blue-50 p-4 rounded space-y-1 border border-blue-100">
+                  <div className="font-semibold text-blue-900">Interview details</div>
+                  {hasInterviewDetails(app) ? (
+                    <>
+                      <div>Date: {app.interview?.date || "-"}</div>
+                      <div>Time: {app.interview?.time || "-"}</div>
+                      <div>Mode: {formatMode(app.interview?.mode)}</div>
+                      {app.interview?.meetingLink && (
+                        <div>
+                          Link:{" "}
+                          <a
+                            className="text-blue-600 underline"
+                            href={meetingHref(app.interview.meetingLink)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Join interview
+                          </a>
+                        </div>
+                      )}
+                      {app.interview?.notes && <div>Notes: {app.interview.notes}</div>}
+                    </>
+                  ) : (
+                    <div className="text-gray-600">
+                      Scheduled — waiting for recruiter to add date, time, and mode.
                     </div>
                   )}
-                  {app.interview.notes && <div>Notes: {app.interview.notes}</div>}
                 </div>
               )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <h2 className="text-2xl font-bold mb-4">Saved Jobs</h2>
+        {savedJobs.length === 0 && (
+          <div className="bg-white p-6 rounded shadow">No saved jobs yet. Save jobs from the Jobs page.</div>
+        )}
+        <div className="grid md:grid-cols-3 gap-4">
+          {savedJobs.map((job) => (
+            <div key={job._id} className="bg-white p-4 rounded shadow">
+              <div className="font-semibold">{job.title}</div>
+              <div className="text-sm text-gray-600">{job.companyName}</div>
+              <div className="text-xs text-gray-500">{job.location}</div>
+              <div className="mt-2 flex gap-2">
+                <button
+                  onClick={() => navigate(`/jobs?search=${encodeURIComponent(job.title || "")}`)}
+                  className="text-blue-600 text-sm"
+                >
+                  View Job
+                </button>
+                <button
+                  onClick={async () => {
+                    try {
+                      await API.post(`/users/me/saved-jobs/${job._id}`);
+                      await loadData();
+                    } catch (err) {
+                      alert(err.response?.data?.message || "Failed to remove saved job");
+                    }
+                  }}
+                  className="text-red-600 text-sm"
+                >
+                  Remove
+                </button>
+              </div>
             </div>
           ))}
         </div>
